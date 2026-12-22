@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste do rastreamento</title>
+<meta name="description" content="Página de teste do rastreamento: mostra na tela cada clique registrado no Analytics e na Meta.">
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="../base.css">
+<style>
+  :root { --cor-marca: #1f5c43; --cor-marca-escura: #174633; --cor-apoio: #f1f3f0; --cor-linha: #d9ddd7; --secao: 1.5rem; }
+  h1 { font-size: 1.7rem; } h2 { font-size: 1.15rem; }
+  .acoes { display: grid; gap: .6rem; max-width: 26rem; }
+  .acoes .botao { justify-content: center; border: 0; font: inherit; font-weight: 600; cursor: pointer; width: 100%; }
+  .acoes .claro { background: #fff; color: var(--cor-marca); box-shadow: inset 0 0 0 1px var(--cor-marca); }
+  form { display: grid; gap: .6rem; margin: 0; }
+  .painel { background: var(--cor-apoio); }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: .35rem 1rem; margin: 0 0 1rem; } dt { color: var(--cor-texto-suave); } dd { margin: 0; font-weight: 600; }
+  ol { margin: 0; padding-left: 1.2rem; } .fim { padding-bottom: 9rem; }
+</style>
+<script src="kit/config.js"></script>
+<script src="kit/kit.js" defer></script>
+</head>
+<body>
+<main>
+  <section id="acoes">
+    <h1>Teste do rastreamento</h1>
+    <p>Aceite os cookies e toque nos botões. O que foi registrado aparece embaixo.</p>
+    <div class="acoes" data-kit-local="botoes">
+      <a class="botao" href="https://wa.me/5551994947277?text=Ol%C3%A1%2C%20Mauricio!%20Estou%20testando%20o%20rastreamento.">Chamar no WhatsApp</a>
+      <a class="botao claro" href="tel:+5551994947277">Ligar</a>
+      <form data-kit-form data-kit-local="formulario"><button class="botao claro">Enviar formulário de teste</button></form>
+    </div>
+  </section>
+  <section id="painel" class="painel" aria-live="polite">
+    <h2>O que o kit registrou</h2>
+    <dl>
+      <dt>Cookies</dt><dd id="p-cookies"></dd>
+      <dt>Origem</dt><dd id="p-origem"></dd>
+      <dt>Frase na mensagem</dt><dd id="p-frase"></dd>
+    </dl>
+    <ol id="p-eventos"></ol>
+  </section>
+  <section id="simular" class="fim">
+    <h2>Simular de onde a pessoa veio</h2>
+    <ul class="lista-linha">
+      <li><a href="?utm_source=ig&amp;utm_medium=paid_social&amp;utm_campaign=teste-celular&amp;utm_content=video-1">Anúncio do Instagram</a></li>
+      <li><a href="?utm_source=google&amp;utm_medium=cpc&amp;utm_campaign=teste-celular">Anúncio do Google</a></li>
+      <li><a href="?utm_source=ig&amp;utm_medium=bio&amp;utm_campaign=teste-celular">Link da bio do Instagram</a></li>
+      <li><a href="#" data-kit-cookies>Mudar a escolha dos cookies</a></li>
+      <li><a href="politica-de-privacidade.html">Política de privacidade</a></li>
+    </ul>
+  </section>
+</main>
+<script>
+  // O formulário é só de teste: conta o envio e não guarda nem manda nada.
+  document.addEventListener('submit', function (e) { e.preventDefault(); });
+  var nomes = { clique_whatsapp: 'Clique no WhatsApp', clique_telefone: 'Clique para ligar', envio_formulario: 'Formulário enviado', rolagem_fim: 'Chegou ao fim da página' };
+  var origens = { instagram_anuncio: 'Anúncio do Instagram', google_anuncio: 'Anúncio do Google', instagram: 'Instagram', direto: 'Direto, sem origem' };
+  function por(id, t) { var el = document.getElementById(id); if (el.textContent !== t) el.textContent = t; }
+  function pintar() {
+    if (!window.KIT_rastreio) return;
+    var log = window.__kit.log, c = log.filter(function (x) { return x.tipo === 'consentimento'; }).pop();
+    por('p-cookies', !c ? 'Sem resposta ainda' : c.dados ? 'Aceitos' : 'Recusados');
+    por('p-origem', origens[KIT_rastreio.canal()] || KIT_rastreio.canal());
+    por('p-frase', KIT_rastreio.fraseOrigem() || 'Nenhuma');
+    var ol = document.getElementById('p-eventos'), ev = log.filter(function (x) { return x.tipo === 'evento'; });
+    while (ol.children.length < ev.length) {
+      var x = ev[ol.children.length], li = document.createElement('li');
+      li.textContent = (nomes[x.dados.event] || x.dados.event) + ', às ' + new Date(x.quando).toLocaleTimeString('pt-BR');
+      ol.appendChild(li);
+    }
+  }
+  setInterval(pintar, 400);
+</script>
+</body>
+</html>
